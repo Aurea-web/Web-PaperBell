@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SCENE_LABELS, type RoomOverview, type Wish } from "@/lib/nye";
 import { getPublicSupabase } from "@/lib/supabase/public";
+import { AllWishesDialog } from "./AllWishesDialog";
 import { BubbleField } from "./BubbleField";
 import { SceneStage, useSceneFallback } from "./SceneStage";
 import { ShareButton } from "./ShareButton";
@@ -130,14 +131,24 @@ export function RoomView({ slug }: { slug: string }) {
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportedIds, setReportedIds] = useState<string[]>([]);
   const [selectedWishId, setSelectedWishId] = useState<string | null>(null);
+  const [allWishesOpen, setAllWishesOpen] = useState(false);
+  const [allWishesLoading, setAllWishesLoading] = useState(false);
+  const [allWishesError, setAllWishesError] = useState<string | null>(null);
   const [feedVersion, setFeedVersion] = useState(0);
   const [serverOffset, setServerOffset] = useState(0);
   const [now, setNow] = useState(0);
   const wishesRef = useRef<Wish[]>([]);
+  const hasMoreRef = useRef(false);
+  const loadingMoreRef = useRef(false);
+  const allWishesLoadingRef = useRef(false);
 
   useEffect(() => {
     wishesRef.current = wishes;
   }, [wishes]);
+
+  useEffect(() => {
+    hasMoreRef.current = hasMore;
+  }, [hasMore]);
 
   const applyOverview = useCallback((result: OverviewLoadResult) => {
     setLoading(false);
@@ -187,11 +198,16 @@ export function RoomView({ slug }: { slug: string }) {
       if (result.error) {
         setFeedError(result.error);
         setWishes([]);
+        wishesRef.current = [];
         setHasMore(false);
+        hasMoreRef.current = false;
       } else {
         setFeedError(null);
         setWishes(result.data);
-        setHasMore(result.data.length === PAGE_SIZE);
+        wishesRef.current = result.data;
+        const nextHasMore = result.data.length === PAGE_SIZE;
+        setHasMore(nextHasMore);
+        hasMoreRef.current = nextHasMore;
       }
       setWishesLoaded(true);
     });
@@ -260,11 +276,11 @@ export function RoomView({ slug }: { slug: string }) {
       setWishes(merged);
       setFeedError(null);
       setWishesLoaded(true);
-      setHasMore(
-        row
-          ? merged.length < row.wish_count
-          : feed.data.length === PAGE_SIZE,
-      );
+      const nextHasMore = row
+        ? merged.length < row.wish_count
+        : feed.data.length === PAGE_SIZE;
+      hasMoreRef.current = nextHasMore;
+      setHasMore(nextHasMore);
     };
 
     const interval = window.setInterval(() => {
@@ -296,7 +312,10 @@ export function RoomView({ slug }: { slug: string }) {
       return;
     }
     setWishes(result.data);
-    setHasMore(result.data.length === PAGE_SIZE);
+    wishesRef.current = result.data;
+    const nextHasMore = result.data.length === PAGE_SIZE;
+    hasMoreRef.current = nextHasMore;
+    setHasMore(nextHasMore);
     setWishesLoaded(true);
     setFeedVersion((version) => version + 1);
   }, [overview?.is_unlocked, slug]);
@@ -366,9 +385,12 @@ export function RoomView({ slug }: { slug: string }) {
     }
   }
 
-  async function handleLoadMore() {
-    const lastWish = wishes[wishes.length - 1];
+  const handleLoadMore = useCallback(async () => {
+    if (loadingMoreRef.current) return;
+    const current = wishesRef.current;
+    const lastWish = current[current.length - 1];
     if (!lastWish) return;
+    loadingMoreRef.current = true;
     setLoadingMore(true);
     const result = await loadWishes(slug, {
       created_at: lastWish.created_at,
@@ -378,11 +400,88 @@ export function RoomView({ slug }: { slug: string }) {
       setFeedError(result.error);
     } else {
       setFeedError(null);
-      setWishes((previous) => [...previous, ...result.data]);
-      setHasMore(result.data.length === PAGE_SIZE);
+      const seen = new Set(current.map((wish) => wish.id));
+      const next = [
+        ...current,
+        ...result.data.filter((wish) => !seen.has(wish.id)),
+      ];
+      wishesRef.current = next;
+      setWishes(next);
+      const nextHasMore = result.data.length === PAGE_SIZE;
+      hasMoreRef.current = nextHasMore;
+      setHasMore(nextHasMore);
+      setWishesLoaded(true);
     }
+    loadingMoreRef.current = false;
     setLoadingMore(false);
-  }
+  }, [slug]);
+
+  const handleNeedMore = useCallback(() => {
+    void handleLoadMore();
+  }, [handleLoadMore]);
+
+  const loadAllWishes = useCallback(async () => {
+    if (allWishesLoadingRef.current) return;
+    allWishesLoadingRef.current = true;
+    setAllWishesLoading(true);
+    setAllWishesError(null);
+    try {
+      let loaded = wishesRef.current;
+      let more =
+        loaded.length === 0 ||
+        hasMore ||
+        loaded.length < (overview?.wish_count ?? loaded.length);
+      let cursor =
+        loaded.length > 0
+          ? {
+              created_at: loaded[loaded.length - 1].created_at,
+              id: loaded[loaded.length - 1].id,
+            }
+          : undefined;
+      let guard = 0;
+      while (more && guard < 100) {
+        guard += 1;
+        const result = await loadWishes(slug, cursor);
+        if (result.error) {
+          setAllWishesError(result.error);
+          return;
+        }
+        const seen = new Set(loaded.map((wish) => wish.id));
+        const fresh = result.data.filter((wish) => !seen.has(wish.id));
+        loaded = [...loaded, ...fresh];
+        wishesRef.current = loaded;
+        setWishes(loaded);
+        more = result.data.length === PAGE_SIZE;
+        const last = loaded[loaded.length - 1];
+        cursor = last
+          ? { created_at: last.created_at, id: last.id }
+          : undefined;
+        if (!cursor) more = false;
+      }
+      hasMoreRef.current = more;
+      setHasMore(more);
+      setFeedError(null);
+      setWishesLoaded(true);
+    } finally {
+      allWishesLoadingRef.current = false;
+      setAllWishesLoading(false);
+    }
+  }, [hasMore, overview?.wish_count, slug]);
+
+  const openAllWishes = useCallback(() => {
+    setAllWishesOpen(true);
+    setAllWishesError(null);
+    void loadAllWishes();
+  }, [loadAllWishes]);
+
+  const closeAllWishes = useCallback(() => {
+    setAllWishesOpen(false);
+  }, []);
+
+  const retryAllWishes = useCallback(() => {
+    setAllWishesError(null);
+    void loadAllWishes();
+  }, [loadAllWishes]);
 
   if (loading) {
     return (
@@ -444,7 +543,6 @@ export function RoomView({ slug }: { slug: string }) {
     { label: "Seg", value: countdown.seconds },
   ];
   const urgent = remainingMs <= 60 * 60 * 1000;
-  const lastWish = wishes[wishes.length - 1];
   const selectedWish = selectedWishId
     ? (wishes.find((wish) => wish.id === selectedWishId) ?? null)
     : null;
@@ -566,23 +664,17 @@ export function RoomView({ slug }: { slug: string }) {
                   <BubbleField
                     key={feedVersion}
                     wishes={wishes}
-                    paused={selectedWishId !== null}
+                    totalCount={overview.wish_count}
+                    paused={selectedWishId !== null || allWishesOpen}
+                    hasMore={hasMore}
+                    loadingMore={loadingMore}
+                    onNeedMore={handleNeedMore}
                     onSelect={openWish}
                   />
                 )}
               </div>
 
               <section className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 px-6 pb-6 text-center md:pb-8">
-                {hasMore && lastWish && (
-                  <button
-                    type="button"
-                    disabled={loadingMore}
-                    onClick={() => void handleLoadMore()}
-                    className="rounded-full border border-primary/30 bg-primary/10 px-4 py-2.5 text-sm font-medium text-foreground backdrop-blur-md transition hover:bg-primary/20 disabled:opacity-60"
-                  >
-                    {loadingMore ? "Cargando..." : "Ver más deseos"}
-                  </button>
-                )}
                 {overview.is_open ? (
                   <a
                     href="#form-deseo"
@@ -600,6 +692,17 @@ export function RoomView({ slug }: { slug: string }) {
                   title={`${overview.title} · Brindis 2027`}
                   text="Mirá los deseos ya revelados para el 2027"
                 />
+                {wishesLoaded && overview.wish_count > 0 && (
+                  <button
+                    type="button"
+                    onClick={openAllWishes}
+                    className="pointer-events-auto basis-full text-center text-sm font-medium text-foreground underline decoration-foreground/50 underline-offset-4 transition-colors hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                  >
+                    {overview.wish_count === 1
+                      ? "Leer el mensaje de tu carta"
+                      : `Leer los ${overview.wish_count} mensajes de tu carta`}
+                  </button>
+                )}
               </section>
             </>
           ) : (
@@ -759,6 +862,17 @@ export function RoomView({ slug }: { slug: string }) {
           void handleReportSubmit(selectedWish.id);
         }}
         onClose={closeWishDialog}
+      />
+
+      <AllWishesDialog
+        open={allWishesOpen}
+        wishes={wishes}
+        totalCount={overview.wish_count}
+        loading={allWishesLoading}
+        error={allWishesError}
+        timeZone={overview.timezone}
+        onRetry={retryAllWishes}
+        onClose={closeAllWishes}
       />
     </>
   );

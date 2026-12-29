@@ -1,31 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { floatParams, seededRandom } from "@/lib/bubble-layout";
+import { BUBBLES_PER_CARD, groupWishesIntoCards } from "@/lib/wish-cards";
 import type { Wish } from "@/lib/nye";
 import { MessageBubble } from "./MessageBubble";
 
-const VISIBLE = 5;
 const BURST_MS = 420;
 
+// Cuatro posiciones bien repartidas en la pantalla, lejos del sobre central.
 const NARROW_SLOTS = [
-  { x: 24, y: 20 },
-  { x: 75, y: 18 },
-  { x: 50, y: 47 },
-  { x: 23, y: 76 },
-  { x: 77, y: 74 },
+  { x: 24, y: 22 },
+  { x: 76, y: 21 },
+  { x: 24, y: 75 },
+  { x: 76, y: 74 },
 ];
 const WIDE_SLOTS = [
   { x: 13, y: 34 },
-  { x: 33, y: 25 },
-  { x: 68, y: 26 },
-  { x: 87, y: 44 },
-  { x: 17, y: 76 },
+  { x: 87, y: 35 },
+  { x: 20, y: 74 },
+  { x: 80, y: 73 },
 ];
-const floats = floatParams(VISIBLE);
+const floats = floatParams(BUBBLES_PER_CARD);
 const SPARKS = Array.from({ length: 10 }, (_, i) => i * 36);
-
-type Slot = { wish: Wish; delay: number } | null;
 
 function hashString(value: string) {
   let hash = 0;
@@ -37,67 +34,38 @@ function hashString(value: string) {
 
 function jitter(id: string) {
   const r = seededRandom(hashString(id) * 97 + 13);
-  return { x: (r() - 0.5) * 7, y: (r() - 0.5) * 7 };
+  return { x: (r() - 0.5) * 6, y: (r() - 0.5) * 6 };
 }
 
 export function BubbleField({
   wishes,
+  totalCount,
   paused,
+  hasMore,
+  loadingMore,
+  onNeedMore,
   onSelect,
 }: {
   wishes: Wish[];
+  totalCount: number;
   paused: boolean;
+  hasMore: boolean;
+  loadingMore: boolean;
+  onNeedMore: () => void;
   onSelect: (wish: Wish) => void;
 }) {
-  const [slots, setSlots] = useState<Slot[]>(() =>
-    Array.from({ length: VISIBLE }, () => null),
+  const cards = useMemo(() => groupWishesIntoCards(wishes), [wishes]);
+  const [cardIndex, setCardIndex] = useState(0);
+  const [openedIds, setOpenedIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
   );
-  const [bursting, setBursting] = useState<number | null>(null);
-  const [opened, setOpened] = useState(0);
-  const slotsRef = useRef<Slot[]>(slots);
-  const wishesRef = useRef(wishes);
-  const seenRef = useRef<Set<string>>(new Set());
+  const [burstingId, setBurstingId] = useState<string | null>(null);
+  const openedIdsRef = useRef(openedIds);
   const burstTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    wishesRef.current = wishes;
-  }, [wishes]);
-
-  const fillSlots = useCallback((stagger: boolean) => {
-    const current = slotsRef.current;
-    const validIds = new Set(wishesRef.current.map((wish) => wish.id));
-    const next = current.map((slot) =>
-      slot && validIds.has(slot.wish.id) ? slot : null,
-    );
-    const used = new Set(
-      next
-        .filter((slot): slot is NonNullable<Slot> => slot !== null)
-        .map((slot) => slot.wish.id),
-    );
-    let order = 0;
-    const filled = next.map((slot) => {
-      if (slot) return slot;
-      const wish = wishesRef.current.find(
-        (item) => !seenRef.current.has(item.id) && !used.has(item.id),
-      );
-      if (!wish) return null;
-      seenRef.current.add(wish.id);
-      used.add(wish.id);
-      return { wish, delay: stagger ? 150 + order++ * 120 : 0 };
-    });
-    const changed = filled.some(
-      (slot, index) => slot?.wish.id !== current[index]?.wish.id,
-    );
-    if (!changed) return;
-    slotsRef.current = filled;
-    setSlots(filled);
-  }, []);
-
-  useEffect(() => {
-    if (paused) return;
-    const timer = window.setTimeout(() => fillSlots(true), 0);
-    return () => window.clearTimeout(timer);
-  }, [wishes, paused, fillSlots]);
+    openedIdsRef.current = openedIds;
+  }, [openedIds]);
 
   useEffect(() => {
     return () => {
@@ -107,30 +75,79 @@ export function BubbleField({
     };
   }, []);
 
-  const burst = (slotIndex: number) => {
-    if (paused || bursting !== null) return;
-    const slot = slotsRef.current[slotIndex];
-    if (!slot) return;
-    setBursting(slotIndex);
-    burstTimerRef.current = window.setTimeout(() => {
-      burstTimerRef.current = null;
-      const cleared = slotsRef.current.map((item, index) =>
-        index === slotIndex ? null : item,
-      );
-      slotsRef.current = cleared;
-      setSlots(cleared);
-      setBursting(null);
-      setOpened((count) => count + 1);
-      onSelect(slot.wish);
-    }, BURST_MS);
-  };
+  useEffect(() => {
+    if (cards.length === 0) {
+      if (cardIndex === 0) return;
+      const timer = window.setTimeout(() => setCardIndex(0), 0);
+      return () => window.clearTimeout(timer);
+    }
+    if (cardIndex <= cards.length - 1) return;
+    const timer = window.setTimeout(
+      () => setCardIndex(cards.length - 1),
+      0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [cards.length, cardIndex]);
 
+  const safeCardIndex = cards.length === 0 ? 0 : Math.min(cardIndex, cards.length - 1);
+  const currentCard = cards[safeCardIndex] ?? [];
+  const currentCardCompleted =
+    currentCard.length > 0 &&
+    currentCard.every((wish) => openedIds.has(wish.id));
+
+  // Al terminar una carta (y cerrar el diálogo si estaba abierto) pasa a la
+  // siguiente con 4 deseos distintos, sin repetir burbujas ya abiertas.
+  useEffect(() => {
+    if (paused || burstingId !== null) return;
+    if (!currentCardCompleted) return;
+    if (safeCardIndex >= cards.length - 1) return;
+    const timer = window.setTimeout(
+      () => setCardIndex(safeCardIndex + 1),
+      0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [
+    paused,
+    burstingId,
+    currentCardCompleted,
+    safeCardIndex,
+    cards.length,
+  ]);
+
+  // Si estamos en la última carta cargada y quedan páginas, trae la siguiente
+  // para poder seguir avanzando sin botón manual.
+  useEffect(() => {
+    if (!hasMore || loadingMore || cards.length === 0) return;
+    if (safeCardIndex >= cards.length - 1) onNeedMore();
+  }, [hasMore, loadingMore, cards.length, safeCardIndex, onNeedMore]);
+
+  const openedCount = wishes.reduce(
+    (count, wish) => count + (openedIds.has(wish.id) ? 1 : 0),
+    0,
+  );
+  const total = Math.max(totalCount, wishes.length);
+  const remaining = Math.max(0, total - openedCount);
+  const totalCards = Math.max(cards.length, Math.ceil(total / BUBBLES_PER_CARD));
   const done =
     wishes.length > 0 &&
-    opened >= wishes.length &&
-    slots.every((slot) => slot === null) &&
-    bursting === null;
-  const remaining = Math.max(0, wishes.length - opened);
+    !hasMore &&
+    currentCardCompleted &&
+    safeCardIndex >= cards.length - 1 &&
+    remaining === 0;
+
+  const burst = (wish: Wish) => {
+    if (paused || burstingId !== null) return;
+    setBurstingId(wish.id);
+    burstTimerRef.current = window.setTimeout(() => {
+      burstTimerRef.current = null;
+      const nextOpened = new Set(openedIdsRef.current);
+      nextOpened.add(wish.id);
+      openedIdsRef.current = nextOpened;
+      setOpenedIds(nextOpened);
+      setBurstingId(null);
+      onSelect(wish);
+    }, BURST_MS);
+  };
 
   return (
     <div className="absolute inset-x-2 inset-y-1">
@@ -138,9 +155,8 @@ export function BubbleField({
         className="bubble-field absolute inset-0"
         aria-label="Deseos compartidos"
       >
-        {slots.map((slot, index) => {
-          if (!slot) return null;
-          const wish = slot.wish;
+        {currentCard.map((wish, index) => {
+          if (openedIds.has(wish.id)) return null;
           const float = floats[index];
           const offset = jitter(wish.id);
           const vars = {
@@ -155,7 +171,7 @@ export function BubbleField({
             "--fy": `${float.dy}px`,
             "--fr": `${float.rotate}deg`,
           } as React.CSSProperties;
-          const isBursting = bursting === index;
+          const isBursting = burstingId === wish.id;
           return (
             <li
               key={wish.id}
@@ -164,13 +180,13 @@ export function BubbleField({
             >
               <div
                 className="bubble-pop"
-                style={{ animationDelay: `${slot.delay}ms` }}
+                style={{ animationDelay: `${140 + index * 110}ms` }}
               >
                 <div className="bubble-float">
                   <div className={isBursting ? "bubble-burst" : undefined}>
                     <MessageBubble
                       wish={wish}
-                      onSelect={() => burst(index)}
+                      onSelect={() => burst(wish)}
                       className="w-full"
                     />
                   </div>
@@ -197,12 +213,20 @@ export function BubbleField({
 
       <p
         aria-live="polite"
-        className="pointer-events-none absolute inset-x-0 bottom-1 flex justify-center text-center text-xs font-medium text-muted-foreground md:text-sm"
+        className="pointer-events-none absolute inset-x-0 bottom-1 flex justify-center px-2 text-center text-xs font-medium text-muted-foreground md:text-sm"
       >
         <span className="rounded-full border border-border/70 bg-background/70 px-3 py-1 backdrop-blur-sm">
-          {done
-            ? "Leíste los deseos disponibles"
-            : `${remaining} ${remaining === 1 ? "deseo" : "deseos"} por descubrir · toca una burbuja`}
+          {done ? (
+            total === 1
+              ? "Leíste el mensaje de tu carta"
+              : `Leíste los ${total} mensajes de tu carta`
+          ) : (
+            <>
+              Carta {safeCardIndex + 1} de {Math.max(1, totalCards)} ·{" "}
+              {remaining} {remaining === 1 ? "deseo" : "deseos"} por descubrir
+              <span className="hidden sm:inline"> · toca una burbuja</span>
+            </>
+          )}
         </span>
       </p>
     </div>
