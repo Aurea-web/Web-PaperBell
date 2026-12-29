@@ -18,42 +18,65 @@ export function OgCard({
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#050816",
-        color: "#f8fafc",
+        background:
+          "linear-gradient(180deg, #050816 0%, #070b1f 55%, #1d2350 100%)",
+        color: "#f2ede2",
         padding: "64px",
         position: "relative",
+        overflow: "hidden",
       }}
     >
       <div
         style={{
           display: "flex",
           position: "absolute",
-          top: "-190px",
-          left: "330px",
-          width: "540px",
-          height: "540px",
+          top: "-210px",
+          left: "320px",
+          width: "560px",
+          height: "560px",
           borderRadius: "9999px",
-          backgroundColor: "rgba(251, 191, 36, 0.16)",
+          background: "rgba(29, 35, 80, 0.85)",
         }}
       />
       <div
         style={{
           display: "flex",
           position: "absolute",
-          bottom: "-220px",
-          left: "80px",
-          width: "420px",
-          height: "420px",
+          bottom: "-190px",
+          left: "90px",
+          width: "380px",
+          height: "380px",
           borderRadius: "9999px",
-          backgroundColor: "rgba(56, 189, 248, 0.10)",
+          background: "rgba(229, 185, 92, 0.12)",
         }}
       />
       <div
         style={{
           display: "flex",
-          fontSize: "28px",
-          letterSpacing: "8px",
-          color: "#fcd34d",
+          position: "absolute",
+          top: "120px",
+          right: "110px",
+          width: "220px",
+          height: "220px",
+          borderRadius: "9999px",
+          background: "rgba(229, 185, 92, 0.1)",
+        }}
+      />
+      <div
+        style={{
+          display: "flex",
+          position: "absolute",
+          inset: "28px",
+          borderRadius: "28px",
+          border: "1px solid rgba(242, 237, 226, 0.14)",
+        }}
+      />
+      <div
+        style={{
+          display: "flex",
+          fontSize: "26px",
+          letterSpacing: "9px",
+          color: "#e5b95c",
           fontWeight: 700,
         }}
       >
@@ -62,13 +85,13 @@ export function OgCard({
       <div
         style={{
           display: "flex",
-          marginTop: "28px",
+          marginTop: "30px",
           fontSize: `${titleSize}px`,
-          lineHeight: 1.12,
-          fontWeight: 800,
+          lineHeight: 1.08,
+          fontWeight: 600,
           textAlign: "center",
           maxWidth: "1040px",
-          color: "#fef3c7",
+          color: "#f2ede2",
         }}
       >
         {title}
@@ -77,11 +100,11 @@ export function OgCard({
         style={{
           display: "flex",
           marginTop: "30px",
-          fontSize: "34px",
-          lineHeight: 1.3,
+          fontSize: "33px",
+          lineHeight: 1.35,
           textAlign: "center",
           maxWidth: "980px",
-          color: "#cbd5e1",
+          color: "#a3abcc",
         }}
       >
         {subtitle}
@@ -89,13 +112,41 @@ export function OgCard({
       <div
         style={{
           display: "flex",
+          alignItems: "center",
+          gap: "14px",
           marginTop: "40px",
-          width: "130px",
-          height: "7px",
-          borderRadius: "4px",
-          backgroundColor: "#fbbf24",
+          color: "#e5b95c",
+          fontSize: "24px",
         }}
-      />
+      >
+        <div
+          style={{
+            display: "flex",
+            width: "12px",
+            height: "12px",
+            borderRadius: "9999px",
+            background: "#e5b95c",
+          }}
+        />
+        <div
+          style={{
+            display: "flex",
+            width: "130px",
+            height: "4px",
+            borderRadius: "4px",
+            background: "#e5b95c",
+          }}
+        />
+        <div
+          style={{
+            display: "flex",
+            width: "12px",
+            height: "12px",
+            borderRadius: "9999px",
+            background: "#e5b95c",
+          }}
+        />
+      </div>
     </div>
   );
 }

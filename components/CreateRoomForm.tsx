@@ -11,6 +11,9 @@ import { ShareButton } from "./ShareButton";
 
 const subscribeTimeZone = () => () => {};
 
+const INPUT_CLASS =
+  "w-full rounded-xl border border-input bg-secondary/50 px-4 py-3 text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-primary/60 focus:ring-2 focus:ring-primary/15";
+
 function getClientTimeZone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -69,7 +72,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
     <button
       type="button"
       onClick={handleCopy}
-      className="shrink-0 rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-300/20"
+      className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       {copied ? "Copiado" : label}
     </button>
@@ -152,14 +155,14 @@ export function CreateRoomForm() {
     const adminUrl = `${origin}/${result.room.slug}/admin#token=${encodeURIComponent(result.adminToken)}`;
 
     return (
-      <div className="rounded-3xl border border-amber-300/25 bg-slate-950/70 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-300">
+      <div className="rounded-3xl border border-primary/25 bg-card/65 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
+        <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
           Sala creada
         </p>
-        <h2 className="mt-2 text-2xl font-bold text-amber-50">
+        <h2 className="mt-2 font-serif text-3xl leading-none text-foreground">
           {result.room.title}
         </h2>
-        <p className="mt-2 text-sm text-slate-300">
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           Compartí el enlace público. Los deseos se revelarán el{" "}
           {new Intl.DateTimeFormat("es", {
             dateStyle: "long",
@@ -171,11 +174,11 @@ export function CreateRoomForm() {
 
         <div className="mt-6 space-y-4">
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <p className="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
               Enlace público
             </p>
-            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 p-2">
-              <code className="min-w-0 flex-1 truncate px-2 text-sm text-amber-100">
+            <div className="flex items-center gap-2 rounded-xl border border-border bg-secondary/50 p-2">
+              <code className="min-w-0 flex-1 truncate px-2 text-sm text-primary">
                 {publicUrl}
               </code>
               <CopyButton value={publicUrl} label="Copiar" />
@@ -183,11 +186,11 @@ export function CreateRoomForm() {
           </div>
 
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <p className="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
               Enlace de administración (guardalo, no se vuelve a mostrar)
             </p>
-            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 p-2">
-              <code className="min-w-0 flex-1 truncate px-2 text-sm text-slate-300">
+            <div className="flex items-center gap-2 rounded-xl border border-border bg-secondary/50 p-2">
+              <code className="min-w-0 flex-1 truncate px-2 text-sm text-foreground/85">
                 {adminUrl}
               </code>
               <CopyButton value={adminUrl} label="Copiar" />
@@ -195,10 +198,10 @@ export function CreateRoomForm() {
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <a
             href={publicUrl}
-            className="rounded-xl bg-amber-300 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-200"
+            className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             Ver mi brindis
           </a>
@@ -211,7 +214,7 @@ export function CreateRoomForm() {
           <button
             type="button"
             onClick={() => setResult(null)}
-            className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/5"
+            className="rounded-full border border-border px-4 py-2.5 text-sm font-medium text-foreground/90 transition hover:bg-secondary/60"
           >
             Crear otra sala
           </button>
@@ -223,12 +226,12 @@ export function CreateRoomForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-3xl border border-white/10 bg-slate-950/70 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8"
+      className="rounded-3xl border border-border bg-card/60 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8"
     >
-      <h2 className="text-xl font-bold text-amber-50">
+      <h2 className="font-serif text-3xl leading-none text-foreground">
         Armá tu brindis virtual
       </h2>
-      <p className="mt-1 text-sm text-slate-300">
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         Creá una sala con su propio enlace. Los deseos quedan sellados hasta la
         medianoche del 1 de enero.
       </p>
@@ -237,7 +240,7 @@ export function CreateRoomForm() {
         <div>
           <label
             htmlFor="room-title"
-            className="mb-1.5 block text-sm font-semibold text-slate-200"
+            className="mb-1.5 block text-sm font-medium text-foreground/90"
           >
             Título de la sala
           </label>
@@ -248,7 +251,7 @@ export function CreateRoomForm() {
             maxLength={TITLE_MAX_LENGTH}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-amber-50 outline-none transition placeholder:text-slate-500 focus:border-amber-300/60"
+            className={INPUT_CLASS}
             placeholder="Brindis 2027"
           />
         </div>
@@ -256,13 +259,15 @@ export function CreateRoomForm() {
         <div>
           <label
             htmlFor="room-slug"
-            className="mb-1.5 block text-sm font-semibold text-slate-200"
+            className="mb-1.5 block text-sm font-medium text-foreground/90"
           >
             Enlace personalizado{" "}
-            <span className="font-normal text-slate-400">(opcional)</span>
+            <span className="font-normal text-muted-foreground">
+              (opcional)
+            </span>
           </label>
-          <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 focus-within:border-amber-300/60">
-            <span className="text-sm text-slate-500">/</span>
+          <div className="flex items-center gap-2 rounded-xl border border-input bg-secondary/50 px-4 focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/15">
+            <span className="text-sm text-muted-foreground">/</span>
             <input
               id="room-slug"
               type="text"
@@ -271,11 +276,11 @@ export function CreateRoomForm() {
               onChange={(event) =>
                 setSlug(event.target.value.toLowerCase().replace(/\s+/g, "-"))
               }
-              className="min-w-0 flex-1 bg-transparent py-3 text-amber-50 outline-none placeholder:text-slate-500"
+              className="min-w-0 flex-1 bg-transparent py-3 text-foreground outline-none placeholder:text-muted-foreground/60"
               placeholder="brindis-2027"
             />
           </div>
-          <p className="mt-1.5 text-xs text-slate-400">
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
             Solo minúsculas, números y guiones. Si lo dejás vacío, se genera
             desde el título.
           </p>
@@ -285,7 +290,7 @@ export function CreateRoomForm() {
           <div>
             <label
               htmlFor="room-timezone"
-              className="mb-1.5 block text-sm font-semibold text-slate-200"
+              className="mb-1.5 block text-sm font-medium text-foreground/90"
             >
               Zona horaria
             </label>
@@ -296,7 +301,7 @@ export function CreateRoomForm() {
               required
               value={timezone}
               onChange={(event) => setTimezoneOverride(event.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-amber-50 outline-none transition placeholder:text-slate-500 focus:border-amber-300/60"
+              className={INPUT_CLASS}
               placeholder="America/Argentina/Buenos_Aires"
             />
             <datalist id="common-timezones">
@@ -309,7 +314,7 @@ export function CreateRoomForm() {
           <div>
             <label
               htmlFor="room-unlock"
-              className="mb-1.5 block text-sm font-semibold text-slate-200"
+              className="mb-1.5 block text-sm font-medium text-foreground/90"
             >
               Desbloqueo (hora local)
             </label>
@@ -319,16 +324,16 @@ export function CreateRoomForm() {
               required
               value={unlockLocal}
               onChange={(event) => setUnlockLocal(event.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-amber-50 outline-none transition [color-scheme:dark] focus:border-amber-300/60"
+              className={`${INPUT_CLASS} [color-scheme:dark]`}
             />
           </div>
         </div>
 
-        <div className="rounded-xl border border-amber-300/15 bg-amber-300/5 px-4 py-3">
-          <p className="text-sm font-semibold text-amber-100">
+        <div className="rounded-2xl border border-primary/15 bg-primary/5 px-4 py-3">
+          <p className="text-sm font-semibold text-foreground">
             Escena: {SCENE_LABELS.toast}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">
+          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
             Copas, luces cálidas y un cielo nocturno para recibir el 2027.
           </p>
         </div>
@@ -338,7 +343,7 @@ export function CreateRoomForm() {
         {error && (
           <p
             role="alert"
-            className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+            className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
           >
             {error}
           </p>
@@ -347,7 +352,7 @@ export function CreateRoomForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-xl bg-gradient-to-r from-amber-300 to-yellow-200 px-5 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-full bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? "Creando sala..." : "Crear mi brindis"}
         </button>

@@ -1,79 +1,95 @@
-import { NyeBackdrop } from "@/components/NyeBackdrop";
 import { CreateRoomForm } from "@/components/CreateRoomForm";
+import { HomeHero } from "@/components/HomeHero";
+import { SkyDecor } from "@/components/SkyDecor";
+
+const FEATURES = [
+  "Sin cuentas ni contraseñas",
+  "Enlace personalizado",
+  "Desbloqueo por zona horaria",
+  "Deseos anónimos opcionales",
+];
 
 export default function Home() {
   return (
-    <main className="relative min-h-screen overflow-hidden">
-      <NyeBackdrop />
-      <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pb-28 pt-8 sm:px-6 sm:pt-12">
-        <header className="flex items-center justify-between gap-4">
-          <span className="text-xs font-semibold uppercase tracking-[0.25em] text-amber-200/85">
-            Brindis 2027
-          </span>
-          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300">
-            Cápsula del tiempo de Año Nuevo
-          </span>
-        </header>
+    <main className="night-sky relative min-h-screen overflow-hidden">
+      <HomeHero />
 
-        <section className="mt-12 grid items-start gap-10 lg:mt-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
-          <div className="text-center lg:text-left">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-amber-300/80">
-              Mesa de brindis virtual
+      <section
+        id="crear"
+        className="night-sky relative border-t border-border/70"
+      >
+        <SkyDecor />
+        <div className="relative z-10 mx-auto grid w-full max-w-6xl gap-12 px-6 py-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-16 lg:py-28">
+          <div id="como-funciona" className="scroll-mt-8">
+            <p className="text-xs font-medium tracking-[0.28em] text-primary/90 uppercase">
+              Cápsula del tiempo de Año Nuevo
             </p>
-            <h1 className="mt-4 text-4xl font-black leading-tight tracking-tight text-amber-50 drop-shadow sm:text-5xl lg:text-6xl">
-              Un deseo sellado para recibir el{" "}
-              <span className="nye-gold-text">2027</span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg lg:mx-0">
-              Creá una sala con tu propio enlace, compartila con quien quieras
-              y dejá que cada persona lance su deseo. Todo queda guardado como
-              cápsula cerrada hasta las 00:00 del 1 de enero.
+            <h2 className="mt-4 font-serif text-4xl leading-[0.95] text-balance text-foreground sm:text-5xl">
+              Armá tu brindis virtual
+            </h2>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
+              Creá una sala con su propio enlace y compartila con quien quieras.
+              Cada invitado deja su deseo sellado y, cuando llega la medianoche
+              en tu zona horaria, todos los mensajes se revelan juntos.
             </p>
 
-            <div className="mt-8 flex flex-wrap justify-center gap-2 lg:justify-start">
-              {[
-                "Sin cuentas ni contraseñas",
-                "Enlace personalizado",
-                "Desbloqueo por zona horaria",
-                "Deseos anónimos opcionales",
-              ].map((item) => (
+            <div className="mt-7 flex flex-wrap gap-2">
+              {FEATURES.map((item) => (
                 <span
                   key={item}
-                  className="rounded-full border border-amber-300/15 bg-amber-300/5 px-3 py-1.5 text-xs font-medium text-amber-100/90"
+                  className="rounded-full border border-primary/15 bg-primary/5 px-3 py-1.5 text-xs font-medium text-foreground/90"
                 >
                   {item}
                 </span>
               ))}
             </div>
 
-            <div className="mt-10 hidden rounded-3xl border border-white/10 bg-slate-950/45 p-5 backdrop-blur lg:block">
-              <p className="text-sm font-semibold text-amber-100">
+            <div className="mt-10 rounded-3xl border border-border bg-card/50 p-6 backdrop-blur-md">
+              <p className="text-sm font-semibold text-foreground">
                 Cómo funciona
               </p>
-              <ol className="mt-3 space-y-2 text-sm text-slate-300">
-                <li>1. Elegí el enlace y la zona horaria de tu brindis.</li>
-                <li>
-                  2. Compartilo: cada visitante elige un fuego artificial, una
-                  copa, una uva o una bengala.
+              <ol className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
+                <li className="flex gap-3">
+                  <span className="font-serif text-lg leading-none text-primary italic">
+                    01
+                  </span>
+                  <span>
+                    Elegí el enlace, la zona horaria y el momento de desbloqueo
+                    de tu brindis.
+                  </span>
                 </li>
-                <li>
-                  3. A la medianoche (hora de tu sala) se abren todos los
-                  mensajes a la vez.
+                <li className="flex gap-3">
+                  <span className="font-serif text-lg leading-none text-primary italic">
+                    02
+                  </span>
+                  <span>
+                    Compartí el enlace: cada visitante elige un fuego
+                    artificial, una copa, una uva o una bengala y deja su deseo.
+                  </span>
+                </li>
+                <li className="flex gap-3">
+                  <span className="font-serif text-lg leading-none text-primary italic">
+                    03
+                  </span>
+                  <span>
+                    A la medianoche (hora de tu sala) los deseos aparecen como
+                    burbujas bajo el cielo para leerlos y compartirlos.
+                  </span>
                 </li>
               </ol>
             </div>
           </div>
 
-          <div id="crear" className="scroll-mt-8">
+          <div id="crear-form" className="scroll-mt-8">
             <CreateRoomForm />
           </div>
-        </section>
+        </div>
+      </section>
 
-        <footer className="mt-16 text-center text-xs text-slate-500">
-          Los mensajes son de quienes los escriben. Podés reportar u ocultar
-          contenido desde el enlace de administración de tu sala.
-        </footer>
-      </div>
+      <footer className="relative border-t border-border/60 bg-background/60 px-6 py-8 text-center text-xs leading-relaxed text-muted-foreground">
+        Los mensajes son de quienes los escriben. Podés reportar u ocultar
+        contenido desde el enlace de administración de tu sala.
+      </footer>
     </main>
   );
 }

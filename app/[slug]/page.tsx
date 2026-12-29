@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { NyeBackdrop } from "@/components/NyeBackdrop";
 import { RoomView } from "@/components/RoomView";
+import { SkyDecor } from "@/components/SkyDecor";
 import {
   buildRoomShareDescription,
   fetchRoomOverview,
@@ -42,11 +42,17 @@ export async function generateMetadata({
 
 function RoomLoading() {
   return (
-    <div className="relative z-10 mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center px-4 text-center">
-      <p className="text-sm font-semibold uppercase tracking-[0.25em] text-amber-300/80">
-        Abriendo la sala
-      </p>
-      <p className="mt-3 text-slate-300">Preparando la mesa de brindis...</p>
+    <div className="night-sky relative flex min-h-dvh flex-col overflow-hidden">
+      <SkyDecor />
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
+        <p className="font-serif text-4xl italic text-foreground">Brindis 2027</p>
+        <p className="mt-4 text-xs font-medium tracking-[0.28em] text-primary/90 uppercase">
+          Abriendo la sala
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Preparando la mesa de brindis...
+        </p>
+      </div>
     </div>
   );
 }
@@ -67,7 +73,6 @@ export default function RoomPage({
 }) {
   return (
     <main className="relative min-h-screen overflow-hidden">
-      <NyeBackdrop />
       <Suspense fallback={<RoomLoading />}>
         <RoomContent params={params} />
       </Suspense>

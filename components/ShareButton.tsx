@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Share2 } from "lucide-react";
 import { useState } from "react";
 
 export function ShareButton({
@@ -42,9 +43,14 @@ export function ShareButton({
       type="button"
       onClick={handleShare}
       aria-label={label}
-      className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-2.5 text-sm font-semibold text-amber-100 transition hover:bg-amber-300/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+      className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-2.5 text-sm font-medium text-foreground backdrop-blur-md transition hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
-      {copied ? "¡Enlace copiado!" : label}
+      {copied ? (
+        <Check className="size-4 text-primary" aria-hidden="true" />
+      ) : (
+        <Share2 className="size-4 text-primary" aria-hidden="true" />
+      )}
+      <span>{copied ? "¡Enlace copiado!" : label}</span>
     </button>
   );
 }

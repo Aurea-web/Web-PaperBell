@@ -11,6 +11,9 @@ import {
 } from "@/lib/nye";
 import { TurnstileWidget } from "./TurnstileWidget";
 
+const INPUT_CLASS =
+  "w-full rounded-xl border border-input bg-secondary/50 px-4 py-3 text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-primary/60 focus:ring-2 focus:ring-primary/15";
+
 export function WishForm({
   slug,
   isUnlocked,
@@ -77,17 +80,19 @@ export function WishForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-3xl border border-amber-300/20 bg-slate-950/65 p-5 shadow-xl shadow-black/30 backdrop-blur-xl sm:p-6"
+      className="rounded-3xl border border-border bg-card/60 p-6 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-7"
     >
-      <h2 className="text-lg font-bold text-amber-50">Dejá tu deseo</h2>
-      <p className="mt-1 text-sm text-slate-300">
+      <h2 className="font-serif text-2xl leading-none text-foreground">
+        Dejá tu deseo
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         {isUnlocked
           ? "Tu deseo aparecerá ahora mismo en la mesa."
           : "Tu deseo quedará sellado y se revelará a la medianoche."}
       </p>
 
       <div className="mt-5">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <p className="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
           Elegí tu símbolo
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -100,16 +105,16 @@ export function WishForm({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => setKind(option)}
-                className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                className={`rounded-xl border px-3 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   selected
-                    ? "border-amber-300/70 bg-amber-300/15 text-amber-50"
-                    : "border-white/10 bg-white/5 text-slate-300 hover:border-amber-300/30"
+                    ? "border-primary/70 bg-primary/15 text-foreground shadow-[0_0_22px_-10px_var(--primary)]"
+                    : "border-border bg-secondary/50 text-muted-foreground hover:border-primary/30 hover:text-foreground"
                 }`}
               >
-                <span className="block text-base" aria-hidden="true">
+                <span className="font-emoji block text-lg" aria-hidden="true">
                   {meta.icon}
                 </span>
-                <span className="mt-1 block text-xs font-semibold leading-tight">
+                <span className="mt-1 block text-xs leading-tight font-semibold">
                   {meta.label}
                 </span>
               </button>
@@ -121,7 +126,7 @@ export function WishForm({
       <div className="mt-5">
         <label
           htmlFor="wish-content"
-          className="mb-1.5 block text-sm font-semibold text-slate-200"
+          className="mb-1.5 block text-sm font-medium text-foreground/90"
         >
           Tu mensaje para 2027
         </label>
@@ -132,10 +137,10 @@ export function WishForm({
           maxLength={MESSAGE_MAX_LENGTH}
           value={content}
           onChange={(event) => setContent(event.target.value)}
-          className="w-full resize-y rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-amber-50 outline-none transition placeholder:text-slate-500 focus:border-amber-300/60"
+          className={`${INPUT_CLASS} resize-y`}
           placeholder="Que el 2027 venga con salud, abrazos y mucho brindis..."
         />
-        <p className="mt-1 text-right text-xs text-slate-400">
+        <p className="mt-1 text-right text-xs text-muted-foreground">
           {content.length}/{MESSAGE_MAX_LENGTH}
         </p>
       </div>
@@ -143,10 +148,10 @@ export function WishForm({
       <div className="mt-4">
         <label
           htmlFor="wish-author"
-          className="mb-1.5 block text-sm font-semibold text-slate-200"
+          className="mb-1.5 block text-sm font-medium text-foreground/90"
         >
           Tu nombre{" "}
-          <span className="font-normal text-slate-400">(opcional)</span>
+          <span className="font-normal text-muted-foreground">(opcional)</span>
         </label>
         <input
           id="wish-author"
@@ -154,7 +159,7 @@ export function WishForm({
           maxLength={AUTHOR_NAME_MAX_LENGTH}
           value={authorName}
           onChange={(event) => setAuthorName(event.target.value)}
-          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-amber-50 outline-none transition placeholder:text-slate-500 focus:border-amber-300/60"
+          className={INPUT_CLASS}
           placeholder="Anónimo"
         />
       </div>
@@ -166,26 +171,28 @@ export function WishForm({
       {error && (
         <p
           role="alert"
-          className="mt-4 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+          className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           {error}
         </p>
       )}
 
       {success && (
-        <div className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
-          <p role="status">Tu deseo quedó lanzado ✦</p>
-          <div className="mt-3 border-t border-emerald-300/20 pt-3">
-            <p className="font-semibold text-emerald-100">
+        <div className="mt-4 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-4 text-sm text-foreground">
+          <p role="status" className="font-medium text-primary">
+            Tu deseo quedó lanzado ✦
+          </p>
+          <div className="mt-3 border-t border-primary/20 pt-3">
+            <p className="font-semibold text-foreground">
               ¿Te gustó esta cápsula?
             </p>
-            <p className="mt-0.5 text-emerald-200/90">
-              Creá tu propia sala, compartila con quien quieras y recibí
-              deseos hasta la medianoche.
+            <p className="mt-0.5 leading-relaxed text-muted-foreground">
+              Creá tu propia sala, compartila con quien quieras y recibí deseos
+              hasta la medianoche.
             </p>
             <Link
               href="/#crear"
-              className="mt-3 inline-block rounded-lg bg-amber-300 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-200"
+              className="mt-3 inline-block rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
             >
               Crear mi propia sala
             </Link>
@@ -196,7 +203,7 @@ export function WishForm({
       <button
         type="submit"
         disabled={submitting}
-        className="mt-5 w-full rounded-xl bg-gradient-to-r from-amber-300 to-yellow-200 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-5 w-full rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {submitting ? "Lanzando deseo..." : "Lanzar deseo"}
       </button>

@@ -51,9 +51,17 @@ Variables:
 
 ## Rutas
 
-- `/` — landing y creación de sala (`POST /api/rooms`).
-- `/[slug]` — sala pública: escena “mesa de brindis”, cuenta regresiva, envío de deseos (`POST /api/rooms/[slug]/wishes`), reportes de visitantes (`POST /api/rooms/[slug]/wishes/[wishId]/report`), un acceso directo al formulario para crear la sala propia tras dejar un deseo (`/#crear`), y feed de deseos desbloqueados.
+- `/` — landing inmersiva con la escena 3D “Cielo” (sobre, ciudad y fuegos artificiales “2027”), creación de sala (`POST /api/rooms`) en `#crear` y sección `#como-funciona`.
+- `/[slug]` — sala pública: cuenta regresiva, envío de deseos (`POST /api/rooms/[slug]/wishes`), reportes de visitantes (`POST /api/rooms/[slug]/wishes/[wishId]/report`), un acceso directo al formulario para crear la sala propia tras dejar un deseo (`/#crear`), y feed de deseos desbloqueados. Sellada muestra el sobre cerrado; revelada lo abre y muestra los deseos como burbujas flotantes (hasta 5 visibles que se van renovando a medida que se abren) con un diálogo accesible para leer el mensaje completo y reportarlo.
 - `/[slug]/admin` — panel del creador: se ingresa con el token de la sala (`/<slug>/admin#token=...` al crearla; también acepta pegar el token en el formulario). Permite abrir/cerrar la sala y ocultar/mostrar deseos (`GET`/`PATCH /api/rooms/[slug]/admin`, `PATCH /api/rooms/[slug]/admin/wishes/[wishId]`), con su conteo de reportes. La autenticación es por header `Authorization: Bearer <token>` contra el hash guardado en `room_credentials`.
+
+## Diseño y escena 3D
+
+- Sistema visual “Cielo” (azul medianoche, papel crema y dorado de fuegos artificiales) definido como tokens en `app/globals.css`; tipografías `Geist` (sans), `Instrument Serif` (títulos) y `Noto Color Emoji` (iconos de deseos) cargadas con `next/font/google` en `app/layout.tsx`.
+- Escena Three.js (`three`, `@react-three/fiber`, `@react-three/drei`) en `components/scene/`: cielo estrellado, ciudad, fuegos artificiales ambientales, “2027” en partículas y sobre interactivo. Se monta solo en cliente desde `components/SceneStage.tsx` con `dynamic(..., { ssr: false })` y un error boundary.
+- Fallback sin WebGL o con `prefers-reduced-motion`: `components/SkyDecor.tsx` (cielo con estrellas y halos en CSS) y las animaciones CSS de burbujas/diálogo se desactivan con `@media (prefers-reduced-motion: reduce)`; `useSceneFallback()` oculta las ayudas que mencionan el sobre 3D.
+- Iconografía con `lucide-react`. Las animaciones de burbujas y diálogo están implementadas a mano en `app/globals.css` (no se usan `shadcn`, `base-ui` ni `tw-animate-css`).
+- La referencia de diseño vive en `Diseño-PaperBell/` (fuera de esta app); no se porta su copy “Cielo”, el desbloqueo por código falso ni la donación.
 
 ## Compartir (OG)
 

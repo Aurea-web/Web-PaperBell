@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { NyeBackdrop } from "@/components/NyeBackdrop";
 import { AdminView } from "@/components/AdminView";
+import { SkyDecor } from "@/components/SkyDecor";
 
 export const metadata: Metadata = {
   title: "Administrar sala · Brindis 2027",
@@ -10,11 +10,11 @@ export const metadata: Metadata = {
 
 function AdminLoading() {
   return (
-    <div className="relative z-10 mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center px-4 text-center">
-      <p className="text-sm font-semibold uppercase tracking-[0.25em] text-amber-300/80">
+    <div className="relative z-10 flex min-h-dvh flex-col items-center justify-center px-6 text-center">
+      <p className="text-xs font-medium tracking-[0.28em] text-primary/90 uppercase">
         Panel de administración
       </p>
-      <p className="mt-3 text-slate-300">Abriendo tu sala...</p>
+      <p className="mt-3 text-sm text-muted-foreground">Abriendo tu sala...</p>
     </div>
   );
 }
@@ -34,8 +34,8 @@ export default function AdminPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <main className="relative min-h-screen overflow-hidden">
-      <NyeBackdrop />
+    <main className="night-sky relative min-h-screen overflow-hidden">
+      <SkyDecor />
       <Suspense fallback={<AdminLoading />}>
         <AdminContent params={params} />
       </Suspense>

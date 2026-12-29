@@ -2,15 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  SCENE_LABELS,
-  WISH_KIND_LABELS,
-  type RoomOverview,
-  type Wish,
-} from "@/lib/nye";
+import { SCENE_LABELS, type RoomOverview, type Wish } from "@/lib/nye";
 import { getPublicSupabase } from "@/lib/supabase/public";
-import { WishForm } from "./WishForm";
+import { BubbleField } from "./BubbleField";
+import { SceneStage, useSceneFallback } from "./SceneStage";
 import { ShareButton } from "./ShareButton";
+import { SkyDecor } from "./SkyDecor";
+import { WishDialog } from "./WishDialog";
+import { WishForm } from "./WishForm";
 
 const PAGE_SIZE = 50;
 // Respaldo mientras la sala está bloqueada y refresco en vivo tras revelar.
@@ -116,6 +115,7 @@ function formatDateInZone(iso: string, timeZone: string): string {
 }
 
 export function RoomView({ slug }: { slug: string }) {
+  const sceneFallback = useSceneFallback();
   const [overview, setOverview] = useState<RoomOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -129,6 +129,8 @@ export function RoomView({ slug }: { slug: string }) {
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportedIds, setReportedIds] = useState<string[]>([]);
+  const [selectedWishId, setSelectedWishId] = useState<string | null>(null);
+  const [feedVersion, setFeedVersion] = useState(0);
   const [serverOffset, setServerOffset] = useState(0);
   const [now, setNow] = useState(0);
   const wishesRef = useRef<Wish[]>([]);
@@ -296,7 +298,29 @@ export function RoomView({ slug }: { slug: string }) {
     setWishes(result.data);
     setHasMore(result.data.length === PAGE_SIZE);
     setWishesLoaded(true);
+    setFeedVersion((version) => version + 1);
   }, [overview?.is_unlocked, slug]);
+
+  const openWish = useCallback((wish: Wish) => {
+    setSelectedWishId(wish.id);
+    setReportingId(null);
+    setReportReason("");
+    setReportError(null);
+  }, []);
+
+  const closeWishDialog = useCallback(() => {
+    setSelectedWishId(null);
+    setReportingId(null);
+    setReportReason("");
+    setReportError(null);
+  }, []);
+
+  const handleSceneToggle = useCallback(() => {
+    const target = document.getElementById("form-deseo");
+    if (!target) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, []);
 
   async function handleReportSubmit(wishId: string) {
     setReportBusy(true);
@@ -362,33 +386,48 @@ export function RoomView({ slug }: { slug: string }) {
 
   if (loading) {
     return (
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center px-4 text-center">
-        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-amber-300/80">
-          Abriendo la sala
-        </p>
-        <p className="mt-3 text-slate-300">Preparando la mesa de brindis...</p>
+      <div className="night-sky relative flex min-h-dvh flex-col overflow-hidden">
+        <SkyDecor />
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
+          <p className="font-serif text-4xl italic text-foreground">Brindis 2027</p>
+          <p className="mt-4 text-xs font-medium tracking-[0.28em] text-primary/90 uppercase">
+            Abriendo la sala
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Preparando la mesa de brindis...
+          </p>
+        </div>
       </div>
     );
   }
 
   if (!overview) {
     return (
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-4 text-center">
-        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-amber-300/80">
-          Brindis 2027
-        </p>
-        <h1 className="mt-4 text-3xl font-bold text-amber-50">
-          No pudimos abrir esta sala
-        </h1>
-        <p className="mt-3 text-slate-300">
-          {error ?? "No encontramos esta sala. Revisá el enlace."}
-        </p>
-        <Link
-          href="/"
-          className="mt-6 rounded-xl bg-amber-300 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-200"
-        >
-          Crear mi propio brindis
-        </Link>
+      <div className="night-sky relative flex min-h-dvh flex-col overflow-hidden">
+        <SkyDecor />
+        <div className="relative z-10 mx-auto flex min-h-dvh max-w-2xl flex-col items-center justify-center px-6 text-center">
+          <Link
+            href="/"
+            className="font-serif text-3xl italic tracking-tight text-foreground"
+          >
+            Brindis 2027
+          </Link>
+          <p className="mt-8 text-xs font-medium tracking-[0.28em] text-primary/90 uppercase">
+            Sala no disponible
+          </p>
+          <h1 className="mt-3 font-serif text-4xl leading-none text-balance text-foreground sm:text-5xl">
+            No pudimos abrir esta sala
+          </h1>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            {error ?? "No encontramos esta sala. Revisá el enlace."}
+          </p>
+          <Link
+            href="/#crear"
+            className="mt-7 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition hover:bg-primary/90"
+          >
+            Crear mi propio brindis
+          </Link>
+        </div>
       </div>
     );
   }
@@ -404,291 +443,323 @@ export function RoomView({ slug }: { slug: string }) {
     { label: "Min", value: countdown.minutes },
     { label: "Seg", value: countdown.seconds },
   ];
+  const urgent = remainingMs <= 60 * 60 * 1000;
   const lastWish = wishes[wishes.length - 1];
+  const selectedWish = selectedWishId
+    ? (wishes.find((wish) => wish.id === selectedWishId) ?? null)
+    : null;
+  const wishCountLabel = `${overview.wish_count} ${
+    overview.wish_count === 1 ? "deseo" : "deseos"
+  }`;
 
   return (
-    <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-6">
-      <header className="flex items-center justify-between gap-4">
-        <Link
-          href="/"
-          className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-200/80 transition hover:text-amber-100"
-        >
-          Brindis 2027
-        </Link>
-        <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300">
-          {SCENE_LABELS[overview.scene] ?? SCENE_LABELS.toast}
-        </span>
-      </header>
+    <>
+      <section className="night-sky relative h-dvh min-h-[38rem] w-full overflow-hidden">
+        <SceneStage open={isRevealed} onToggle={handleSceneToggle} />
 
-      {error && (
-        <p
-          role="alert"
-          className="mt-5 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
-        >
-          {error}
-        </p>
-      )}
-
-      <section className="mt-10 text-center sm:mt-14">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-amber-300/80">
-          {formatDateInZone(overview.unlock_at, overview.timezone)} ·{" "}
-          {overview.timezone}
-        </p>
-        <h1 className="mt-4 text-4xl font-black tracking-tight text-amber-50 drop-shadow sm:text-6xl">
-          {overview.title}
-        </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">
-          Un brindis virtual para recibir el 2027. Dejá tu deseo sellado y
-          descubrí todos los mensajes cuando den las doce.
-        </p>
-
-        {isRevealed ? (
-          <div className="mx-auto mt-8 inline-flex flex-col items-center rounded-2xl border border-amber-300/25 bg-amber-300/10 px-6 py-4 backdrop-blur">
-            <span className="text-lg font-bold text-amber-100">
-              ✦ ¡Feliz Año Nuevo! ✦
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col">
+          <header className="pointer-events-auto flex items-center justify-between gap-4 px-6 py-5 md:px-10">
+            <Link
+              href="/"
+              className="font-serif text-2xl italic tracking-tight text-foreground transition-opacity hover:opacity-85 md:text-3xl"
+            >
+              Brindis 2027
+            </Link>
+            <span className="rounded-full border border-border bg-card/50 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-md">
+              {SCENE_LABELS[overview.scene] ?? SCENE_LABELS.toast}
             </span>
-            <span className="mt-1 text-sm text-slate-300">
-              Los deseos ya están sobre la mesa.
-            </span>
-          </div>
-        ) : (
-          <div
-            className={`nye-countdown mx-auto mt-8 grid max-w-md grid-cols-4 gap-2 sm:gap-3${
-              remainingMs <= 60 * 60 * 1000 ? " nye-countdown--urgent" : ""
-            }`}
-          >
-            {countdownUnits.map((unit) => (
-              <div
-                key={unit.label}
-                className="rounded-2xl border border-amber-300/20 bg-slate-950/60 px-2 py-3 backdrop-blur"
-              >
-                <span className="block text-2xl font-black tabular-nums text-amber-100 sm:text-4xl">
-                  {String(unit.value).padStart(2, "0")}
-                </span>
-                <span className="mt-1 block text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-                  {unit.label}
-                </span>
+          </header>
+
+          {error && (
+            <p
+              role="alert"
+              className="pointer-events-auto mx-6 mb-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-center text-sm text-destructive"
+            >
+              {error}
+            </p>
+          )}
+
+          <section className="flex flex-col items-center gap-2 px-6 text-center">
+            <p className="text-[11px] font-medium tracking-[0.24em] text-primary/90 uppercase sm:text-xs">
+              {formatDateInZone(overview.unlock_at, overview.timezone)} ·{" "}
+              {overview.timezone}
+            </p>
+            <h1 className="max-w-3xl font-serif text-4xl leading-[0.95] text-balance text-foreground sm:text-5xl md:text-6xl">
+              {overview.title}
+            </h1>
+
+            {isRevealed ? (
+              <p className="text-xs text-muted-foreground sm:text-sm">
+                <span className="font-medium text-primary">
+                  ¡Feliz Año Nuevo!
+                </span>{" "}
+                · {wishCountLabel}{" "}
+                {overview.wish_count === 1 ? "compartido" : "compartidos"}
+              </p>
+            ) : (
+              <>
+                <p className="hidden max-w-xl text-sm leading-relaxed text-pretty text-muted-foreground sm:block">
+                  Un brindis virtual para recibir el 2027. Dejá tu deseo sellado
+                  y descubrí todos los mensajes cuando den las doce.
+                </p>
+                <div className="mt-2 grid w-full max-w-sm grid-cols-4 gap-2">
+                  {countdownUnits.map((unit) => (
+                    <div
+                      key={unit.label}
+                      className={`rounded-2xl border px-2 py-2 backdrop-blur-md sm:py-2.5 ${
+                        urgent
+                          ? "border-primary/50 bg-primary/10 motion-safe:animate-pulse"
+                          : "border-border bg-card/50"
+                      }`}
+                    >
+                      <span className="block font-serif text-3xl leading-none tabular-nums text-foreground sm:text-4xl">
+                        {String(unit.value).padStart(2, "0")}
+                      </span>
+                      <span className="mt-1 block text-[10px] font-medium tracking-widest text-muted-foreground uppercase">
+                        {unit.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground sm:text-sm">
+                  {wishCountLabel}{" "}
+                  {overview.wish_count === 1
+                    ? "esperando la medianoche"
+                    : "esperando la medianoche"}
+                  {overview.wish_count === 0 &&
+                    " · Sé la primera persona en dejar un deseo."}
+                </p>
+              </>
+            )}
+          </section>
+
+          {isRevealed ? (
+            <>
+              <div className="relative min-h-0 flex-1">
+                {feedError && (
+                  <p
+                    role="alert"
+                    className="pointer-events-auto absolute inset-x-4 top-2 z-20 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-center text-sm text-destructive"
+                  >
+                    {feedError}
+                  </p>
+                )}
+
+                {!wishesLoaded && !feedError && (
+                  <div className="flex h-full items-center justify-center px-6">
+                    <p className="rounded-full border border-border bg-card/50 px-4 py-2 text-sm text-muted-foreground backdrop-blur-md">
+                      Cargando deseos...
+                    </p>
+                  </div>
+                )}
+
+                {wishesLoaded && !feedError && wishes.length === 0 && (
+                  <div className="flex h-full items-center justify-center px-6">
+                    <p className="max-w-sm rounded-3xl border border-border bg-card/50 p-5 text-sm leading-relaxed text-muted-foreground backdrop-blur-md">
+                      Todavía no hay deseos revelados. Podés ser la primera
+                      persona en brindar.
+                    </p>
+                  </div>
+                )}
+
+                {wishesLoaded && wishes.length > 0 && (
+                  <BubbleField
+                    key={feedVersion}
+                    wishes={wishes}
+                    paused={selectedWishId !== null}
+                    onSelect={openWish}
+                  />
+                )}
               </div>
-            ))}
-          </div>
-        )}
 
-        <p className="mt-5 text-sm text-slate-300">
-          {isRevealed
-            ? `${overview.wish_count} deseos compartidos`
-            : `${overview.wish_count} deseos esperando la medianoche`}
-        </p>
-        {!isRevealed && overview.wish_count === 0 && (
-          <p className="mt-1 text-sm text-amber-200/80">
-            Sé la primera persona en dejar un deseo.
-          </p>
-        )}
-        <div className="mt-6 flex justify-center">
-          <ShareButton
-            urlPath={`/${overview.slug}`}
-            title={`${overview.title} · Brindis 2027`}
-            text={
-              isRevealed
-                ? "Mirá los deseos ya revelados para el 2027"
-                : "Dejá tu deseo sellado para el 2027"
-            }
-          />
+              <section className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 px-6 pb-6 text-center md:pb-8">
+                {hasMore && lastWish && (
+                  <button
+                    type="button"
+                    disabled={loadingMore}
+                    onClick={() => void handleLoadMore()}
+                    className="rounded-full border border-primary/30 bg-primary/10 px-4 py-2.5 text-sm font-medium text-foreground backdrop-blur-md transition hover:bg-primary/20 disabled:opacity-60"
+                  >
+                    {loadingMore ? "Cargando..." : "Ver más deseos"}
+                  </button>
+                )}
+                {overview.is_open ? (
+                  <a
+                    href="#form-deseo"
+                    className="rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition hover:bg-primary/90"
+                  >
+                    Dejá tu deseo
+                  </a>
+                ) : (
+                  <span className="rounded-full border border-border bg-card/50 px-4 py-2.5 text-xs text-muted-foreground backdrop-blur-md">
+                    Esta sala ya no recibe deseos
+                  </span>
+                )}
+                <ShareButton
+                  urlPath={`/${overview.slug}`}
+                  title={`${overview.title} · Brindis 2027`}
+                  text="Mirá los deseos ya revelados para el 2027"
+                />
+              </section>
+            </>
+          ) : (
+            <>
+              <div className="relative min-h-0 flex-1" />
+              <section className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 px-6 pb-6 text-center md:pb-8">
+                {overview.is_open ? (
+                  <a
+                    href="#form-deseo"
+                    className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition hover:bg-primary/90"
+                  >
+                    Dejá tu deseo
+                  </a>
+                ) : (
+                  <span className="rounded-full border border-border bg-card/50 px-4 py-2.5 text-xs text-muted-foreground backdrop-blur-md">
+                    Esta sala ya no recibe deseos
+                  </span>
+                )}
+                <ShareButton
+                  urlPath={`/${overview.slug}`}
+                  title={`${overview.title} · Brindis 2027`}
+                  text="Dejá tu deseo sellado para el 2027"
+                />
+                {!sceneFallback && overview.is_open && (
+                  <p className="w-full text-xs text-muted-foreground sm:hidden">
+                    Toca el sobre para escribir tu deseo
+                  </p>
+                )}
+              </section>
+            </>
+          )}
         </div>
       </section>
 
-      <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <section>
-          {overview.is_open ? (
-            <WishForm
-              slug={overview.slug}
-              isUnlocked={overview.is_unlocked}
-              onSubmitted={handleSubmitted}
-            />
-          ) : (
-            <div className="rounded-3xl border border-white/10 bg-slate-950/65 p-6 text-center backdrop-blur-xl">
-              <p className="text-lg font-bold text-amber-50">
-                Esta sala ya no recibe deseos
-              </p>
-              <p className="mt-2 text-sm text-slate-300">
-                El brindis sigue abierto para leer los mensajes compartidos.
-              </p>
-            </div>
-          )}
-        </section>
-
-        <section>
-          {isRevealed ? (
-            <div id="deseos" className="space-y-4">
-              <div className="flex items-end justify-between gap-4">
-                <h2 className="text-xl font-bold text-amber-50">
-                  Los deseos
-                </h2>
-                <span className="text-xs text-slate-400">
-                  Más recientes primero
-                </span>
+      <section
+        id="form-deseo"
+        className="night-sky relative scroll-mt-0 border-t border-border/70"
+      >
+        <SkyDecor />
+        <div className="relative z-10 mx-auto grid w-full max-w-5xl gap-8 px-6 py-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-10 lg:py-20">
+          <div>
+            {overview.is_open ? (
+              <WishForm
+                slug={overview.slug}
+                isUnlocked={overview.is_unlocked}
+                onSubmitted={handleSubmitted}
+              />
+            ) : (
+              <div className="rounded-3xl border border-border bg-card/60 p-6 text-center backdrop-blur-xl sm:p-8">
+                <p className="font-serif text-2xl leading-tight text-foreground">
+                  Esta sala ya no recibe deseos
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  El brindis sigue abierto para leer los mensajes compartidos.
+                </p>
               </div>
-              {feedError && (
-                <p
-                  role="alert"
-                  className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
-                >
-                  {feedError}
-                </p>
-              )}
+            )}
+          </div>
 
-              {!wishesLoaded && (
-                <p className="rounded-2xl border border-white/10 bg-slate-950/50 p-5 text-sm text-slate-300">
-                  Cargando deseos...
-                </p>
-              )}
-
-              {wishesLoaded && !feedError && wishes.length === 0 && (
-                <p className="rounded-2xl border border-white/10 bg-slate-950/50 p-5 text-sm text-slate-300">
-                  Todavía no hay deseos revelados. Podés ser la primera persona
-                  en brindar.
-                </p>
-              )}
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                {wishes.map((wish) => {
-                  const meta = WISH_KIND_LABELS[wish.kind];
-                  return (
-                    <article
-                      key={wish.id}
-                      className="rounded-2xl border border-white/10 bg-slate-950/60 p-4 backdrop-blur"
-                    >
-                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300/80">
-                        <span aria-hidden="true" className="text-base">
-                          {meta?.icon ?? "✦"}
-                        </span>
-                        <span>{meta?.label ?? wish.kind}</span>
-                      </div>
-                      <p className="mt-2.5 whitespace-pre-wrap break-words text-sm text-amber-50">
-                        {wish.content}
-                      </p>
-                      <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-                        <span className="font-semibold text-slate-300">
-                          {wish.author_name ?? "Anónimo"}
-                        </span>
-                        <time dateTime={wish.created_at}>
-                          {formatDateInZone(wish.created_at, overview.timezone)}
-                        </time>
-                      </footer>
-                      <div className="mt-3">
-                        {reportedIds.includes(wish.id) ? (
-                          <p className="text-xs text-slate-500">Reportado</p>
-                        ) : reportingId === wish.id ? (
-                          <div>
-                            <div className="flex gap-2">
-                              <input
-                                type="text"
-                                value={reportReason}
-                                maxLength={200}
-                                onChange={(event) =>
-                                  setReportReason(event.target.value)
-                                }
-                                onKeyDown={(event) => {
-                                  if (event.key === "Enter" && !reportBusy) {
-                                    void handleReportSubmit(wish.id);
-                                  }
-                                }}
-                                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-amber-50 outline-none transition placeholder:text-slate-500 focus:border-amber-300/60"
-                                placeholder="Motivo (opcional)"
-                              />
-                              <button
-                                type="button"
-                                disabled={reportBusy}
-                                onClick={() => void handleReportSubmit(wish.id)}
-                                className="shrink-0 rounded-lg border border-rose-300/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-60"
-                              >
-                                {reportBusy ? "Reportando..." : "Reportar"}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={reportBusy}
-                                onClick={() => {
-                                  setReportingId(null);
-                                  setReportReason("");
-                                  setReportError(null);
-                                }}
-                                className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/5 disabled:opacity-60"
-                              >
-                                Cancelar
-                              </button>
-                            </div>
-                            {reportError && (
-                              <p
-                                role="alert"
-                                className="mt-2 text-xs text-rose-300"
-                              >
-                                {reportError}
-                              </p>
-                            )}
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReportingId(wish.id);
-                              setReportReason("");
-                              setReportError(null);
-                            }}
-                            className="text-xs text-slate-500 underline underline-offset-2 transition hover:text-slate-300"
-                          >
-                            Reportar
-                          </button>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-
-              {hasMore && lastWish && (
-                <button
-                  type="button"
-                  disabled={loadingMore}
-                  onClick={() => void handleLoadMore()}
-                  className="w-full rounded-xl border border-amber-300/25 bg-amber-300/5 px-4 py-2.5 text-sm font-semibold text-amber-100 transition hover:bg-amber-300/10 disabled:opacity-60"
-                >
-                  {loadingMore ? "Cargando..." : "Ver más deseos"}
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="rounded-3xl border border-white/10 bg-slate-950/55 p-5 backdrop-blur-xl sm:p-6">
-              <h2 className="text-lg font-bold text-amber-50">
-                Cápsulas selladas
+          <aside className="space-y-4">
+            <div className="rounded-3xl border border-border bg-card/50 p-6 backdrop-blur-md">
+              <h2 className="font-serif text-2xl leading-none text-foreground">
+                {isRevealed ? "Sobre esta sala" : "Cápsulas selladas"}
               </h2>
-              <p className="mt-1 text-sm text-slate-300">
-                Los mensajes están guardados como cohetes apagados. Se abrirán
-                automáticamente cuando la cuenta regresiva llegue a cero.
-              </p>
-              <div className="nye-capsule-row mt-5 flex flex-wrap gap-2">
-                {Array.from({
-                  length: Math.min(overview.wish_count, 12),
-                }).map((_, index) => (
-                  <span
-                    key={index}
-                    aria-hidden="true"
-                    className="nye-capsule"
-                  />
-                ))}
-              </div>
-              {overview.wish_count === 0 && (
-                <p className="mt-4 text-sm text-slate-400">
-                  Todavía no hay cápsulas en esta mesa.
-                </p>
+              {isRevealed ? (
+                <>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {overview.wish_count === 0
+                      ? "Todavía no hay deseos compartidos en esta cápsula."
+                      : `${wishCountLabel} ${
+                          overview.wish_count === 1
+                            ? "compartido"
+                            : "compartidos"
+                        } para recibir el 2027.`}
+                  </p>
+                  <p className="mt-4 rounded-2xl border border-primary/15 bg-primary/5 p-4 text-xs leading-relaxed text-muted-foreground">
+                    Los deseos se revelaron el{" "}
+                    {formatDateInZone(overview.unlock_at, overview.timezone)} (
+                    {overview.timezone}).
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    Los mensajes están guardados como cartas selladas. Se abrirán
+                    automáticamente cuando la cuenta regresiva llegue a cero.
+                  </p>
+                  {overview.wish_count > 0 ? (
+                    <div className="mt-5 flex flex-wrap justify-center gap-2">
+                      {Array.from({
+                        length: Math.min(overview.wish_count, 12),
+                      }).map((_, index) => (
+                        <span
+                          key={index}
+                          aria-hidden="true"
+                          className="inline-block h-8 w-2 rounded-full bg-gradient-to-b from-primary/90 via-primary/50 to-transparent shadow-[0_0_14px_var(--primary)]"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-4 text-sm text-muted-foreground">
+                      Todavía no hay cápsulas en esta mesa.
+                    </p>
+                  )}
+                  <div className="mt-6 rounded-2xl border border-primary/15 bg-primary/5 p-4 text-xs leading-relaxed text-muted-foreground">
+                    El desbloqueo se calcula con la hora del servidor y la zona
+                    horaria de esta sala ({overview.timezone}), no con el reloj
+                    de tu dispositivo.
+                  </div>
+                </>
               )}
-              <div className="mt-6 rounded-2xl border border-amber-300/15 bg-amber-300/5 p-4 text-xs leading-relaxed text-slate-300">
-                El desbloqueo se calcula con la hora del servidor y la zona
-                horaria de esta sala ({overview.timezone}), no con el reloj de
-                tu dispositivo.
-              </div>
             </div>
-          )}
-        </section>
-      </div>
-    </div>
+
+            <div className="rounded-3xl border border-border bg-card/40 p-6 text-center backdrop-blur-md">
+              <p className="font-serif text-2xl leading-tight text-balance text-foreground">
+                ¿Te gusta esta cápsula?
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Creá tu propia sala, compartila con quien quieras y recibí deseos
+                hasta la medianoche.
+              </p>
+              <Link
+                href="/#crear"
+                className="mt-4 inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+              >
+                Crear mi propia sala
+              </Link>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <WishDialog
+        wish={selectedWish}
+        timeZone={overview.timezone}
+        reported={selectedWish ? reportedIds.includes(selectedWish.id) : false}
+        reporting={
+          selectedWish !== null && reportingId === selectedWish.id
+        }
+        reportBusy={reportBusy}
+        reportError={reportError}
+        reportReason={reportReason}
+        onReportReasonChange={setReportReason}
+        onStartReport={() => {
+          if (!selectedWish) return;
+          setReportingId(selectedWish.id);
+          setReportReason("");
+          setReportError(null);
+        }}
+        onCancelReport={() => {
+          setReportingId(null);
+          setReportReason("");
+          setReportError(null);
+        }}
+        onSubmitReport={() => {
+          if (!selectedWish || reportBusy) return;
+          void handleReportSubmit(selectedWish.id);
+        }}
+        onClose={closeWishDialog}
+      />
+    </>
   );
 }

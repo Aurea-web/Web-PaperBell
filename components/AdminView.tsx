@@ -12,6 +12,9 @@ type AdminFilter = "all" | "visible" | "hidden" | "reported";
 
 const subscribeToken = () => () => {};
 
+const INPUT_CLASS =
+  "w-full rounded-xl border border-input bg-secondary/50 px-4 py-3 text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-primary/60 focus:ring-2 focus:ring-primary/15";
+
 function storageKey(slug: string): string {
   return `nye-admin:${slug}`;
 }
@@ -229,31 +232,31 @@ export function AdminView({ slug }: { slug: string }) {
   const isLocked = room !== null && !room.is_unlocked;
 
   return (
-    <div className="relative z-10 mx-auto w-full max-w-4xl px-4 pb-28 pt-6 sm:px-6">
-      <header className="flex items-center justify-between gap-4">
+    <div className="relative z-10 mx-auto w-full max-w-4xl px-6 pb-24 pt-6 sm:px-8">
+      <header className="flex items-center justify-between gap-4 py-5">
         <Link
           href="/"
-          className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-200/80 transition hover:text-amber-100"
+          className="font-serif text-2xl italic tracking-tight text-foreground transition-opacity hover:opacity-85 md:text-3xl"
         >
           Brindis 2027
         </Link>
         <Link
           href={`/${slug}`}
-          className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300 transition hover:bg-white/10"
+          className="rounded-full border border-border bg-card/50 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-md transition hover:text-foreground"
         >
           Ver sala pública
         </Link>
       </header>
 
-      <section className="mt-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-amber-300/80">
+      <section className="mt-6">
+        <p className="text-xs font-medium tracking-[0.28em] text-primary/90 uppercase">
           Panel de administración
         </p>
-        <h1 className="mt-3 text-3xl font-black tracking-tight text-amber-50 sm:text-4xl">
+        <h1 className="mt-3 font-serif text-4xl leading-[0.95] text-balance text-foreground sm:text-5xl">
           {room?.title ?? "Administrar sala"}
         </h1>
-        <p className="mt-2 text-sm text-slate-300">
-          Moderá los deseos de <code className="text-amber-100">/{slug}</code>:
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          Moderá los deseos de <code className="text-primary">/{slug}</code>:
           ocultar no borra el mensaje, solo lo retira de la vista pública.
         </p>
       </section>
@@ -261,7 +264,7 @@ export function AdminView({ slug }: { slug: string }) {
       {error && (
         <p
           role="alert"
-          className="mt-6 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+          className="mt-6 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           {error}
         </p>
@@ -270,56 +273,57 @@ export function AdminView({ slug }: { slug: string }) {
       {!token ? (
         <form
           onSubmit={handleManualSubmit}
-          className="mt-8 rounded-3xl border border-white/10 bg-slate-950/65 p-6 backdrop-blur-xl"
+          className="mt-8 rounded-3xl border border-border bg-card/60 p-6 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-8"
         >
-          <h2 className="text-lg font-bold text-amber-50">
+          <h2 className="font-serif text-2xl leading-none text-foreground">
             Ingresar con tu token
           </h2>
-          <p className="mt-1 text-sm text-slate-300">
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             Pegá el token de administración que recibiste al crear la sala (el
-            que viene después de <code>#token=</code> en tu enlace privado).
+            que viene después de <code className="text-primary">#token=</code>{" "}
+            en tu enlace privado).
           </p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">
             <input
               type="password"
               value={tokenInput}
               onChange={(event) => setTokenInput(event.target.value)}
-              className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-amber-50 outline-none transition placeholder:text-slate-500 focus:border-amber-300/60"
+              className={`${INPUT_CLASS} min-w-0 flex-1`}
               placeholder="Token de administración"
               autoComplete="off"
             />
             <button
               type="submit"
-              className="rounded-xl bg-amber-300 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-amber-200"
+              className="rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition hover:bg-primary/90"
             >
               Ingresar
             </button>
           </div>
         </form>
       ) : loading && !room ? (
-        <p className="mt-8 rounded-2xl border border-white/10 bg-slate-950/50 p-5 text-sm text-slate-300">
+        <p className="mt-8 rounded-2xl border border-border bg-card/50 p-5 text-sm text-muted-foreground backdrop-blur-md">
           Cargando el panel...
         </p>
       ) : room ? (
         <>
-          <div className="mt-8 rounded-3xl border border-white/10 bg-slate-950/65 p-5 backdrop-blur-xl sm:p-6">
+          <div className="mt-8 rounded-3xl border border-border bg-card/60 p-5 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="text-sm text-slate-300">
+              <div className="text-sm text-muted-foreground">
                 <p>
-                  <span className="font-semibold text-amber-50">Estado:</span>{" "}
+                  <span className="font-semibold text-foreground">Estado:</span>{" "}
                   {room.is_open
                     ? "Abierta a nuevos deseos"
                     : "Cerrada a nuevos deseos"}
                 </p>
                 <p className="mt-1">
-                  <span className="font-semibold text-amber-50">
+                  <span className="font-semibold text-foreground">
                     Desbloqueo:
                   </span>{" "}
                   {formatDateInZone(room.unlock_at, room.timezone)} (
                   {room.timezone})
                 </p>
                 <p className="mt-1">
-                  <span className="font-semibold text-amber-50">Deseos:</span>{" "}
+                  <span className="font-semibold text-foreground">Deseos:</span>{" "}
                   {wishes.length} en total · {hiddenCount} ocultos ·{" "}
                   {reportedCount} con reportes
                 </p>
@@ -328,7 +332,7 @@ export function AdminView({ slug }: { slug: string }) {
                 type="button"
                 onClick={handleToggleOpen}
                 disabled={busyRoom}
-                className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-2.5 text-sm font-semibold text-amber-100 transition hover:bg-amber-300/20 disabled:opacity-60"
+                className="rounded-full border border-primary/30 bg-primary/10 px-4 py-2.5 text-sm font-medium text-primary transition hover:bg-primary/20 disabled:opacity-60"
               >
                 {busyRoom
                   ? "Guardando..."
@@ -338,7 +342,7 @@ export function AdminView({ slug }: { slug: string }) {
               </button>
             </div>
             {isLocked && (
-              <p className="mt-4 rounded-xl border border-amber-300/15 bg-amber-300/5 px-4 py-3 text-xs leading-relaxed text-slate-300">
+              <p className="mt-4 rounded-2xl border border-primary/15 bg-primary/5 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
                 La sala todavía está bloqueada: ves todos los deseos porque sos
                 admin. El público recién los verá tras el desbloqueo.
               </p>
@@ -348,22 +352,24 @@ export function AdminView({ slug }: { slug: string }) {
           {actionError && (
             <p
               role="alert"
-              className="mt-5 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+              className="mt-5 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
             >
               {actionError}
             </p>
           )}
 
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-bold text-amber-50">Deseos</h2>
-            <label className="flex items-center gap-2 text-xs text-slate-300">
+            <h2 className="font-serif text-3xl leading-none text-foreground">
+              Deseos
+            </h2>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
               Mostrar
               <select
                 value={filter}
                 onChange={(event) =>
                   setFilter(event.target.value as AdminFilter)
                 }
-                className="rounded-lg border border-white/10 bg-slate-900 px-2 py-1.5 text-xs text-amber-50 outline-none focus:border-amber-300/60"
+                className="rounded-xl border border-input bg-secondary/70 px-2.5 py-1.5 text-xs text-foreground outline-none focus:border-primary/60"
               >
                 <option value="all">Todos</option>
                 <option value="visible">Visibles</option>
@@ -374,7 +380,7 @@ export function AdminView({ slug }: { slug: string }) {
           </div>
 
           {filteredWishes.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-white/10 bg-slate-950/50 p-5 text-sm text-slate-300">
+            <p className="mt-4 rounded-2xl border border-border bg-card/50 p-5 text-sm text-muted-foreground backdrop-blur-md">
               No hay deseos para mostrar con este filtro.
             </p>
           ) : (
@@ -385,31 +391,31 @@ export function AdminView({ slug }: { slug: string }) {
                 return (
                   <article
                     key={wish.id}
-                    className="rounded-2xl border border-white/10 bg-slate-950/60 p-4 backdrop-blur"
+                    className="rounded-2xl border border-border bg-card/60 p-4 backdrop-blur-md"
                   >
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300/80">
-                      <span aria-hidden="true" className="text-base">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wider text-primary uppercase">
+                      <span aria-hidden="true" className="font-emoji text-base">
                         {meta?.icon ?? "✦"}
                       </span>
                       <span>{meta?.label ?? wish.kind}</span>
                       {wish.is_hidden && (
-                        <span className="rounded-full border border-rose-300/30 bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold normal-case tracking-normal text-rose-200">
+                        <span className="rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-[10px] font-bold tracking-normal text-destructive normal-case">
                           Oculto
                         </span>
                       )}
                       {wish.report_count > 0 && (
-                        <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[10px] font-bold normal-case tracking-normal text-amber-100">
+                        <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-bold tracking-normal text-primary normal-case">
                           {wish.report_count}{" "}
                           {wish.report_count === 1 ? "reporte" : "reportes"}
                         </span>
                       )}
                     </div>
-                    <p className="mt-2.5 whitespace-pre-wrap break-words text-sm text-amber-50">
+                    <p className="mt-2.5 text-sm break-words whitespace-pre-wrap text-foreground">
                       {wish.content}
                     </p>
-                    <footer className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+                    <footer className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
                       <span>
-                        <span className="font-semibold text-slate-300">
+                        <span className="font-medium text-foreground/90">
                           {wish.author_name ?? "Anónimo"}
                         </span>{" "}
                         ·{" "}
@@ -421,7 +427,7 @@ export function AdminView({ slug }: { slug: string }) {
                         type="button"
                         disabled={busy}
                         onClick={() => void handleToggleHidden(wish)}
-                        className="rounded-lg border border-white/15 px-3 py-1.5 font-semibold text-slate-200 transition hover:bg-white/5 disabled:opacity-60"
+                        className="rounded-full border border-border px-3.5 py-1.5 font-medium text-foreground/90 transition hover:bg-secondary/60 disabled:opacity-60"
                       >
                         {busy
                           ? "Guardando..."
